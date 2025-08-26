@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Platformówka 2D na telefon</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #87CEEB;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    background: #87CEEB;
+  }
+  /* Przyciski dotykowe */
+  .button {
+    position: fixed;
+    bottom: 20px;
+    width: 60px;
+    height: 60px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+    text-align: center;
+    line-height: 60px;
+    font-size: 30px;
+    color: white;
+    user-select: none;
+  }
+  #left { left: 20px; }
+  #right { left: 100px; }
+  #jump { right: 20px; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="800" height="400"></canvas>
+
+<div id="left" class="button">◀</div>
+<div id="right" class="button">▶</div>
+<div id="jump" class="button">⬆</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const GRAVITY = 0.5;
+
+let keys = { left: false, right: false, jump: false };
+
+class Player {
+  constructor() {
+    this.width = 40;
+    this.height = 60;
+    this.x = 50;
+    this.y = canvas.height - this.height - 50;
+    this.dx = 0;
+    this.dy = 0;
+    this.speed = 5;
+    this.jumping = false;
+  }
+  update() {
+    this.dx = 0;
+    if (keys.left) this.dx = -this.speed;
+    if (keys.right) this.dx = this.speed;
+
+    if (keys.jump && !this.jumping) {
+      this.dy = -12;
+      this.jumping = true;
+    }
+
+    this.dy += GRAVITY;
+    this.x += this.dx;
+    this.y += this.dy;
+
+    // Kolizja z podłogą
+    if (this.y + this.height > canvas.height - 50) {
+      this.y = canvas.height - 50 - this.height;
+      this.dy = 0;
+      this.jumping = false;
+    }
+
+    // Kolizja z bokami
+    if (this.x < 0) this.x = 0;
+    if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+    this.draw();
+  }
+  draw() {
+    ctx.fillStyle = 'red';
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+  }
+}
+
+class Platform {
+  constructor(x, y, width, height) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+  }
+  draw() {
+    ctx.fillStyle = 'green';
+    ctx.fillRect(this.x, this.y, this.width, this.height);
+  }
+}
+
+const player = new Player();
+const platforms = [
+  new Platform(200, 300, 100, 20),
+  new Platform(400, 200, 150, 20),
+  new Platform(600, 250, 100, 20)
+];
+
+function detectCollision(player, platform) {
+  return player.x < platform.x + platform.width &&
+         player.x + player.width > platform.x &&
+         player.y < platform.y + platform.height &&
+         player.y + player.height > platform.y;
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Podłoga
+  ctx.fillStyle = '#654321';
+  ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+
+  // Platformy
+  platforms.forEach(p => {
+    p.draw();
+    if (detectCollision(player, p) && player.dy >= 0) {
+      player.y = p.y - player.height;
+      player.dy = 0;
+      player.jumping = false;
+    }
+  });
+
+  player.update();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+// Sterowanie dotykowe
+document.getElementById('left').addEventListener('touchstart', () => keys.left = true);
+document.getElementById('left').addEventListener('touchend', () => keys.left = false);
+
+document.getElementById('right').addEventListener('touchstart', () => keys.right = true);
+document.getElementById('right').addEventListener('touchend', () => keys.right = false);
+
+document.getElementById('jump').addEventListener('touchstart', () => keys.jump = true);
+document.getElementById('jump').addEventListener('touchend', () => keys.jump = false);
+</script>
+</body>
+</html>
